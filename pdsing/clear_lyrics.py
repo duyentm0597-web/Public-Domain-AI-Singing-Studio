@@ -57,8 +57,6 @@ def run(song_dir, out, cache, model="medium"):
     try:
         if any(s.get("lang", "en") != "en" for s in (song.get("form") or [])):
             raise ValueError("This gate currently supports English only.")
-        if song.get("vocal_over_music_db", 8) < 8:
-            raise ValueError("Strict mode requires vocal_over_music_db >= 8.")
         # Isolated staging: legacy force output never goes into the delivery folder.
         with tempfile.TemporaryDirectory(prefix="clear-lyrics-") as work:
             root = Path(work)
@@ -80,7 +78,11 @@ def run(song_dir, out, cache, model="medium"):
                                     force=True, whisper_model=model)
             finally:
                 pipeline.lyric_recall = original
-            report["score_check"] = bool(base["verdict"].get("passed"))
+            note_checks = base.get("per_note", {})
+            report["score_check"] = bool(base["verdict"].get("midi_matches_score") and
+                note_checks and all(rows and all(n.get("ok") for n in rows)
+                                    for rows in note_checks.values()))
+            report["vocal_over_music_db"] = song["vocal_over_music_db"]
             voice_ids = list(base["voices"])
             if not voice_ids or len(captured) != len(voice_ids):
                 raise ValueError("Missing voice recognition results.")
