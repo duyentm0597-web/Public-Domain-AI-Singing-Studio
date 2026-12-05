@@ -67,7 +67,11 @@ def check_notes(y, sr, timeline, pitch_tol=35.0, onset_tol=0.050, min_voiced=0.6
                     rec['pitch_lead_ms'] = round((tp - a) * 1000, 1)
                     nm = (t >= a + 0.03) & (t < a + 0.8 * (b - a))
                     level = np.median(rdb[nm]) if nm.any() else rdb.max()
-                    after = np.where((t >= tp) & (t <= a + 0.15) & (rdb >= level - 6))[0]
+                    # the loud frames must be the sung vowel itself: voiced, on pitch, held for 2 frames
+                    # (a loud 's' before the vowel must not count as the onset)
+                    onp = np.isfinite(f0) & (np.abs(cents(np.nan_to_num(f0, nan=1.0), ref)) < 50) & (rdb >= level - 6)
+                    onp2 = onp & np.r_[onp[1:], False]
+                    after = np.where((t >= tp) & (t <= a + 0.15) & onp2)[0]
                     if len(after):
                         rec['onset_err_ms'] = round((t[after[0]] - a) * 1000, 1)
             ok = err is not None and abs(err) <= pitch_tol and vr >= min_voiced

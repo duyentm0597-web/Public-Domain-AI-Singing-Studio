@@ -7,7 +7,7 @@
   "bpm": 123,
   "reason": "No tempo printed on the sheet. 123 BPM (quarter) chosen to match the feel Duyen picked for Video 25 (2026-12-05). Changing tempo changes no note."
  },
- "key_note": "Sung in C major exactly as written (no transposition).",
+ "key_note": "Written in C major; sung in G major (transpose -5 semitones, range D4-D5 instead of G4-G5) at Duyen's request 2026-12-05 (\"not too high, normal child voice\"). Every interval, duration and rhythm is unchanged; MIDI and QA use the transposed pitches.",
  "lead_in_bars": 0,
  "default_voice": "child_girl_en",
  "style": "christmas",
@@ -135,5 +135,6 @@
   }
  ],
  "qa_note": "Onset = vowel reaches its sustained loudness. Glides/nasals (y, n, w) start on the beat by design, so their vowels can measure 50-100 ms late; up to 8 % of onsets may exceed 50 ms, none may exceed 100 ms. Pitch: every note must be within 35 cents.",
- "locked_sha256": "e897af64ffca62764e035003c372a4d582df89d9287372a2f692479f526b4f61"
+ "locked_sha256": "e897af64ffca62764e035003c372a4d582df89d9287372a2f692479f526b4f61",
+ "transpose": -5
 }

@@ -44,6 +44,7 @@ Không cần GPU: bài We Wish You (1:29, 2 giọng, 252 nốt) mất khoảng 2
 | Bài | Nốt hát | Lệch cao độ (trung vị / lớn nhất) | Vào nốt lệch (trung vị) | MIDI = sheet | Máy nghe rõ lời (Whisper small) | QA |
 |---|---|---|---|---|---|---|
 | We Wish You a Merry Christmas (bé gái + bé trai, 3 lời + điệp khúc) | 252 | 0 / 10 cent | 12-15 ms | đúng 100 % | 0.59 (gái), 0.75 (trai) | ĐẠT |
+| We Wish You v0.2.1: hạ tông Đô → Sol (D4-D5), hát theo cả câu, giọng bé gái ljspeech-high | 252 | 0 cent | trong ±50 ms | đúng 100 % | 0.74 (gái), 0.70 (trai) | ĐẠT |
 | Twinkle Twinkle, lời tiếng Anh (bé gái, song ca) | 126 | 0 / 0 cent | 8-9 ms | đúng 100 % | 0.61-0.84 | ĐẠT |
 | Twinkle Twinkle, lời tiếng Việt (bé gái) | 42 | 0 / 0 cent | 5 ms | đúng 100 % | ~0.25 (bỏ qua dấu) | **CHẶN** |
 
@@ -52,6 +53,15 @@ Nói thẳng những gì chưa tốt:
   nghe vẫn "máy" hơn ca sĩ thật hay mô hình hát như ACE-Step; độ rõ lời tiếng Anh 0.6-0.85.
 - Tiếng Việt: hệ thống chạy đủ (phiên âm, giọng VAIS-1000, cao độ đúng 100 %), nhưng lời hát còn khó nghe
   (máy nghe được khoảng 25 % chữ). QA tự chặn xuất file; chỉ dùng `--force` để nghe thử.
+- v0.2.1 (Duyen: "hát rõ lời hơn, giọng trẻ em bình thường, không lên cao quá"):
+  - `phrase_mode` cho giọng tiếng Anh: đọc cả câu một lần rồi cắt từng âm tiết ở chỗ năng lượng thấp nhất
+    (nối âm tự nhiên). Thử nghiệm 3 đoạn: Whisper nghe đúng 0.40 → 0.85 (bé gái), 0.60 → 0.80 (bé trai).
+  - `transpose` trong song.json: hạ tông có chủ đích, giữ nguyên mọi quãng, trường độ, nhịp; MIDI ghi
+    hóa biểu mới, QA kiểm `written_midi + transpose == midi`. Không bao giờ tự hạ tông.
+  - Phụ âm hữu thanh kéo dài trong lời nói ("Christ" = k + r dài) được cắt bớt để nguyên âm vào đúng phách;
+    âm tiết yếu (mạo từ "a") đọc riêng; độ to các âm tiết trong câu được cân lại.
+  - QA vào nốt chỉ tính khung có cao độ đúng và đủ to (không tính nhầm phụ âm "s").
+  - VITS có nhiễu ngẫu nhiên nên mỗi lần render hơi khác: nếu QA chặn thì render lại (như thu lại một take).
 - Chỉ số Whisper dao động giữa các lần đo vì Whisper không được huấn luyện cho giọng hát; xem nó là chỉ báo.
 
 ## Quy trình

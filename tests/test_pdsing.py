@@ -73,6 +73,15 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(len(s['notes']), 42)
 
 
+    def test_transpose_keeps_intervals_and_rhythm(self):
+        a = expand_form(self.s, [{'measures': '1-18', 'verse': 1}], 0)
+        b = expand_form(self.s, [{'measures': '1-18', 'verse': 1}], 0, -5)
+        self.assertEqual([n['midi'] - 5 for n in a['notes']], [n['midi'] for n in b['notes']])
+        self.assertEqual([(n['tick'], n['duration']) for n in a['notes']], [(n['tick'], n['duration']) for n in b['notes']])
+        self.assertTrue(all(n['written_midi'] == n['midi'] + 5 for n in b['notes']))
+        self.assertEqual(b['harmony'][0]['symbol'][0], 'G')   # C major chords -> G major
+
+
 class SyllableTests(unittest.TestCase):
     def test_split(self):
         self.assertEqual(split_word(list('kɹˈɪsməs'), 2, 'en'), [list('kɹˈɪs'), list('məs')])

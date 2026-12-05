@@ -132,11 +132,13 @@ def parse_range(r: str):
     return int(a), int(b or a)
 
 
-def expand_form(score: dict, form: list[dict] | None, lead_in_bars: int = 0) -> dict:
+def expand_form(score: dict, form: list[dict] | None, lead_in_bars: int = 0, transpose: int = 0) -> dict:
     """Unroll the score into a performance timeline.
 
     form: [{"measures": "1-9", "verse": 1, "label": "verse 1", "voice": "child"}, ...]
     Each section copies those bars verbatim; only the lyric line changes.
+    transpose: whole-song key change in semitones (every note and chord moves
+    by the same interval, so the melody's intervals and rhythm are unchanged).
     """
     meas = score['measures']
     if not form:
@@ -157,6 +159,7 @@ def expand_form(score: dict, form: list[dict] | None, lead_in_bars: int = 0) -> 
                 if ly is None and sec.get('lyric_fallback_verse1', True) and len(n['lyrics']) == 1 and '1' in n['lyrics']:
                     ly = n['lyrics']['1']   # refrain printed once under verse 1
                 out_notes.append({**{k: v for k, v in n.items() if k != 'lyrics'},
+                                  'midi': n['midi'] + transpose, 'written_midi': n['midi'],
                                   'tick': n['tick'] + shift, 'score_tick': n['tick'],
                                   'lyric': ly['text'] if ly else None,
                                   'syllabic': ly['syllabic'] if ly else None,
@@ -166,17 +169,25 @@ def expand_form(score: dict, form: list[dict] | None, lead_in_bars: int = 0) -> 
         # chords: include the chord sounding at section start
         active = [c for c in score['harmony'] if c['tick'] <= t0]
         if active and not any(c['tick'] == t0 for c in score['harmony']):
-            out_chords.append({**active[-1], 'tick': cursor})
+            out_chords.append({**_tr_chord(active[-1], transpose), 'tick': cursor})
         for c in score['harmony']:
             if t0 <= c['tick'] < t1:
-                out_chords.append({**c, 'tick': c['tick'] + shift})
+                out_chords.append({**_tr_chord(c, transpose), 'tick': c['tick'] + shift})
         sections.append({'label': sec.get('label', f'section {si+1}'), 'measures': sec['measures'],
                          'verse': verse, 'start_tick': cursor, 'end_tick': cursor + (t1 - t0),
                          'voice': sec.get('voice'), 'lang': sec.get('lang', 'en'),
                          'instrumental': bool(sec.get('instrumental'))})
         cursor += t1 - t0
-    return {'notes': out_notes, 'harmony': out_chords, 'sections': sections,
+    return {'notes': out_notes, 'harmony': out_chords, 'sections': sections, 'transpose': transpose,
             'end_tick': cursor, 'bar_ticks': bar_len, 'lead_in_ticks': lead_in_bars * bar_len}
+
+
+def _tr_chord(c: dict, n: int) -> dict:
+    if not n:
+        return c
+    from music21 import harmony
+    sym = harmony.ChordSymbol(c['symbol']).transpose(n).figure
+    return {**c, 'symbol': sym, 'written_symbol': c['symbol'], 'pitches': [p + n for p in c['pitches']]}
 
 
 def tick_to_sec(tick: int, tempos: list[dict]) -> float:

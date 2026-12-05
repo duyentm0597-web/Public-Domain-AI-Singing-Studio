@@ -61,7 +61,7 @@ def run(song_dir: Path, out_dir: Path, cache: Path, lyrics_check=True, force=Fal
     form = song.get('form')
     if only_sections:
         form = [form[i] for i in only_sections]
-    perf = expand_form(score, form, song.get('lead_in_bars', 0))
+    perf = expand_form(score, form, song.get('lead_in_bars', 0), int(song.get('transpose', 0)))
     default_voice = song.get('default_voice', 'child_girl_en')
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -126,11 +126,11 @@ def run(song_dir: Path, out_dir: Path, cache: Path, lyrics_check=True, force=Fal
     write_midi(mid_path, perf, score, events, timelines)
     back = read_melody(mid_path)
     want = [(n['tick'], n['midi'], n['duration']) for n in perf['notes'] if not n.get('instrumental')]
-    midi_ok = back == want
+    midi_ok = back == want and all(n['midi'] - n.get('written_midi', n['midi']) == perf.get('transpose', 0) for n in perf['notes'])
 
     # ---------------- verdict
     ql = song.get('qa', {})
-    verdict = {'midi_matches_score': midi_ok}
+    verdict = {'midi_matches_score': midi_ok, 'transpose_semitones': perf.get('transpose', 0)}
     passed = midi_ok
     for vid, q in qa.items():
         onset_checked = [r for r in q['per_note'] if r.get('onset_err_ms') is not None]

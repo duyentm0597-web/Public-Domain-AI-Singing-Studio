@@ -16,6 +16,7 @@ movement is a 20 ms connection between two consecutive notes (legato), which
 the QA step excludes from measurement.
 """
 from __future__ import annotations
+import os
 
 import re
 from dataclasses import dataclass, field
@@ -116,6 +117,7 @@ class Singer:
         self.lang = self.v['lang']
         self._clip_cache = {}
         self.consonant_gain = float(self.v.get('consonant_gain', 1.4))
+        self.v_on_cap = float(self.v.get('v_on_cap', 0.03))
 
     # -------------------------------------------------- phonemes
     def word_phonemes(self, word: str) -> list[str]:
@@ -154,8 +156,9 @@ class Singer:
         the model's word boundary, then segment each word like a syllable clip."""
         ids = [self.idmap['^'][0], self.idmap['_'][0]]
         owner = [None, None]
+        wid = [getattr(s, 'word_index', i) for i, s in enumerate(syls)]
         for wi, sy in enumerate(syls):
-            if wi:
+            if wi and wid[wi] != wid[wi - 1]:
                 ids += [self.idmap[' '][0], self.idmap['_'][0]]; owner += [None, None]
             for p in sy.phonemes:
                 ids += [self.idmap[p][0], self.idmap['_'][0]]; owner += [wi, wi]
@@ -170,7 +173,8 @@ class Singer:
         for wi in range(1, len(syls)):
             first = owner.index(wi)
             guess = int(cum[first])
-            lo, hi = max(cuts[-1] + 200, guess - 1100), min(len(audio) - 1, guess + 1100)
+            w = 1100 if wid[wi] != wid[wi - 1] else 500   # inside a word: stay close to the model boundary
+            lo, hi = max(cuts[-1] + 200, guess - w), min(len(audio) - 1, guess + w)
             cuts.append(lo + int(np.argmin(env[lo:hi])) if hi > lo else guess)
         cuts.append(len(audio))
         clips = []
@@ -217,8 +221,28 @@ class Singer:
                 if phon[k] not in STRESS:
                     v_on += (nat_ph[2 * k] + (nat_ph[2 * k + 1] if 2 * k + 1 < len(nat_ph) else 0)) * fr
                 k -= 1
-        v_on = min(v_on, 0.6 * (c1 - c0) * FP / 1000, 0.03)
-        clip = {'raw': audio[s0 * hop:s1 * hop], 'hop': hop, 'vmask': voiced[s0:s1], 'f0': f0[s0:s1], 'sp': sp[s0:s1], 'ap': ap[s0:s1], 'core': (c0 - s0, c1 - s0), 'v_on': v_on,
+        v_on_raw = v_on
+        v_on = min(v_on, 0.6 * (c1 - c0) * FP / 1000, self.v_on_cap)
+        if self.v.get('phrase_mode') and v_on_raw > self.v_on_cap + 0.01:
+            # running speech stretches voiced onsets ('Christ' = k + long r): the vowel would land late.
+            # Shorten that consonant to the cap by dropping frames from the start of the core.
+            d = int(round((v_on_raw - self.v_on_cap) / (FP / 1000)))
+        else:
+            d = 0
+        if self.v.get('phrase_mode') and c1 - c0 > 8:
+            # acoustic check too: where does the vowel get loud (within 6 dB of the core median)?
+            cdb = 20 * np.log10(env[c0:c1] + 1e-12)
+            loud = np.where(cdb > np.median(cdb) - 6)[0]
+            cap_fr = int(round(self.v_on_cap / (FP / 1000)))
+            if len(loud) and loud[0] > cap_fr:
+                d = max(d, int(loud[0]) - cap_fr)
+        d = min(d, int(0.6 * (c1 - c0)))
+        if d > 0:
+            keep = np.r_[0:c0, c0 + d:len(f0)]
+            f0, sp, ap, voiced, env = f0[keep], sp[keep], ap[keep], voiced[keep], env[keep]
+            audio = np.concatenate([audio[:c0 * hop], audio[(c0 + d) * hop:]])
+            c1 -= d; s1 -= d
+        clip = {'raw': audio[s0 * hop:s1 * hop], 'hop': hop, 'vmask': voiced[s0:s1], 'f0': f0[s0:s1], 'sp': sp[s0:s1], 'ap': ap[s0:s1], 'core': (c0 - s0, c1 - s0), 'v_on': v_on, 'v_on_raw': v_on_raw,
                 'n': s1 - s0}
         core_audio = audio[(s0 + c0) * hop:(s0 + c1) * hop]
         clip['core_rms'] = float(np.sqrt(np.mean(core_audio ** 2))) if len(core_audio) else 0.0
@@ -230,10 +254,28 @@ class Singer:
         Returns (audio @ self.sr, phrase start time in seconds)."""
         import pyworld as pw
         dt = FP / 1000
-        if self.lang == 'vi' and len(syls) > 1:
+        if (self.lang == 'vi' or self.v.get('phrase_mode')) and len(syls) > 1:
             clips = self.phrase_clips(syls)
+            # a long voiced onset (e.g. 'Christ' = k + long r) or a tiny core (unstressed 'a') cut
+            # from running speech sings late / unpitched: use the clearly spoken single syllable instead
+            med0 = float(np.median([c['core_rms'] for c in clips]))
+            for k, c in enumerate(clips):
+                if (c['core'][1] - c['core'][0]) * FP / 1000 < 0.03 or c['core_rms'] < 0.25 * med0:
+                    clips[k] = self.syllable_clip(syls[k].phonemes)
+                    if os.environ.get('PDSING_DEBUG'): print('fallback', syls[k].text)
         else:
             clips = [self.syllable_clip(s.phonemes) for s in syls]
+        # even out syllable loudness inside the phrase (a weak spoken 'a' must still be sung)
+        if self.v.get('phrase_mode'):
+            med = float(np.median([c['core_rms'] for c in clips if c['core_rms'] > 0] or [0]))
+            if med > 0:
+                out = []
+                for c in clips:
+                    g = float(np.clip(med / (c['core_rms'] + 1e-9), 0.7, 4.0)) if c['core_rms'] > 0 else 1.0
+                    if abs(g - 1) > 0.05:
+                        c = dict(c, sp=c['sp'] * g * g, raw=c['raw'] * g, core_rms=c['core_rms'] * g)
+                    out.append(c)
+                clips = out
         # ---- plan: (pre_t0, core_t0, core_t1, post_t1) per syllable
         plans = []
         for i, (s, c) in enumerate(zip(syls, clips)):
@@ -411,6 +453,8 @@ def build_syllables(perf: dict, score: dict, singer_for) -> list[tuple[list[Syl]
         sec = raw[w[0]]['section']
         singer = singer_for(sec)
         ph = word_ph[k]
+        if singer.lang == 'en' and text.lower() == 'a' and ph == ['ə'] and 'ʌ' in singer.idmap:
+            ph = ['ʌ']                         # sung article: 'uh', a lone schwa is too weak to carry a note
         parts = split_word(ph, len(w), singer.lang)
         for i, p in zip(w, parts):
             r = raw[i]

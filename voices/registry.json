@@ -7,10 +7,10 @@
  },
  "voices": {
   "child_girl_en": {
-   "model": "en_US-ljspeech-medium",
+   "model": "en_US-ljspeech-high",
    "lang": "en",
    "kind": "synthetic child (girl)",
-   "formant": 1.17,
+   "formant": 1.14,
    "octave": 0,
    "range": [
     57,
@@ -18,16 +18,18 @@
    ],
    "dataset": "LJ Speech",
    "dataset_license": "Public domain",
-   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/high/MODEL_CARD",
    "credit": null,
    "commercial_ok": true,
-   "consonant_gain": 1.4
+   "consonant_gain": 1.4,
+   "phrase_mode": true,
+   "note": "Duyen 2026-12-05: normal cute child voice, not opera, not too high. ljspeech-high + phrase mode: Whisper recall 0.85 (medium per-syllable was 0.40)."
   },
   "child_boy_en": {
    "model": "en_US-bryce-medium",
    "lang": "en",
    "kind": "synthetic child (boy)",
-   "formant": 1.25,
+   "formant": 1.22,
    "consonant_gain": 1.6,
    "octave": 0,
    "range": [
@@ -39,7 +41,8 @@
    "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/bryce/medium/MODEL_CARD",
    "credit": null,
    "commercial_ok": true,
-   "note": "Adult male speech model scaled to a child-like formant; sings the written (child) octave. Picked 2026-12-05 over norman/john/joe/kristin/kathleen by Whisper word recall on the WWY refrain (0.69-0.74)."
+   "note": "Adult male speech model scaled to a child-like formant; sings the written (child) octave. Picked 2026-12-05 over norman/john/joe/kristin/kathleen by Whisper word recall on the WWY refrain (0.69-0.74).",
+   "phrase_mode": true
   },
   "female_en": {
    "model": "en_US-ljspeech-medium",
@@ -55,7 +58,8 @@
    "dataset_license": "Public domain",
    "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD",
    "credit": null,
-   "commercial_ok": true
+   "commercial_ok": true,
+   "phrase_mode": true
   },
   "female2_en": {
    "model": "en_US-kristin-medium",
@@ -71,7 +75,8 @@
    "dataset_license": "Public domain",
    "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/kristin/medium/MODEL_CARD",
    "credit": null,
-   "commercial_ok": true
+   "commercial_ok": true,
+   "phrase_mode": true
   },
   "male_en": {
    "model": "en_US-bryce-medium",
@@ -88,7 +93,8 @@
    "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/bryce/medium/MODEL_CARD",
    "credit": null,
    "commercial_ok": true,
-   "note": "Sings the written melody one octave lower (standard practice for a male voice reading a treble-clef melody). Declared to QA, which checks the exact pitch an octave down."
+   "note": "Sings the written melody one octave lower (standard practice for a male voice reading a treble-clef melody). Declared to QA, which checks the exact pitch an octave down.",
+   "phrase_mode": true
   },
   "child_girl_vi": {
    "model": "vi_VN-vais1000-medium",
@@ -137,7 +143,8 @@
    "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/kathleen/low/MODEL_CARD",
    "credit": null,
    "commercial_ok": true,
-   "note": "Tested 2026-12-05: poor intelligibility when sung; kept for choir texture only."
+   "note": "Tested 2026-12-05: poor intelligibility when sung; kept for choir texture only.",
+   "phrase_mode": true
   },
   "male2_en": {
    "model": "en_US-john-medium",
@@ -153,7 +160,8 @@
    "dataset_license": "Public domain",
    "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/john/medium/MODEL_CARD",
    "credit": null,
-   "commercial_ok": true
+   "commercial_ok": true,
+   "phrase_mode": true
   }
  },
  "rejected": {
@@ -163,5 +171,6 @@
   "vi_VN-vivos": "CC BY-NC-SA 4.0 (non-commercial)",
   "vi_VN-25hours_single": "dataset licence unknown",
   "ACE-Step / text-to-music": "regenerates the melody; cannot guarantee sheet-exact notes (kept out of the melody path)"
- }
+ },
+ "_phrase_mode": "phrase_mode=true: the whole sung line is spoken once (natural English linking/stress) and cut into syllables at energy minima, instead of speaking each syllable alone. WWY recall 0.40-0.60 -> 0.80-0.85."
 }

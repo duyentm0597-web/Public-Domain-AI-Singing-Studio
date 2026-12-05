@@ -17,7 +17,7 @@ def write_midi(path: Path, perf: dict, score: dict, events: dict, timelines: dic
     meta.append(mido.MetaMessage('time_signature', numerator=m['beats'], denominator=m['beat_type'], time=0))
     if score.get('key'):
         names = {-1: 'F', 0: 'C', 1: 'G', 2: 'D', 3: 'A', -2: 'Bb', -3: 'Eb', 4: 'E', -4: 'Ab', 5: 'B', -5: 'Db'}
-        meta.append(mido.MetaMessage('key_signature', key=names.get(score['key'][0]['fifths'], 'C'), time=0))
+        meta.append(mido.MetaMessage('key_signature', key=names.get(((score['key'][0]['fifths'] + 7 * perf.get('transpose', 0) + 6) % 12) - 6, 'C'), time=0))
     last = 0
     for t in score['tempo']:
         meta.append(mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(t['bpm']), time=t['tick'] - last)); last = t['tick']
