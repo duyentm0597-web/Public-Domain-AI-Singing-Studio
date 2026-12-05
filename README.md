@@ -8,7 +8,26 @@ lời có thời gian và hồ sơ bản quyền.
 Không dùng text-to-music để "hát lại" bài có sẵn: mô hình kiểu đó tự sáng tác lại giai điệu.
 Ở đây cao độ và trường độ của từng nốt được ép theo sheet, sau đó được đo lại.
 
-## Chạy nhanh
+## CLEAR LYRICS — chế độ bắt buộc cho Bob & Ana (tiếng Anh)
+
+Khi làm nhạc thiếu nhi, dùng lệnh này thay cho `studio.py render`:
+
+```sh
+python -m pdsing.clear_lyrics songs/we-wish-you-a-merry-christmas --out output/christmas-clear-01
+python -m unittest discover -s tests -p 'test_clear_lyrics.py' -v
+```
+
+- Không thay nốt, tempo, lời, form hoặc sheet gốc. Bản cấu hình dùng để render được sao chép vào thư mục tạm.
+- Tăng mức phụ âm 20%, giảm reverb xuống 2%, tắt jitter hợp xướng, giọng cao hơn nhạc nền ít nhất 8 dB theo RMS.
+- Whisper medium (hoặc `--model large-v3`) nghe lại từng đoạn trên mỗi vocal khô và trên bản phối WAV.
+- WER phải bằng 0 cho từng đoạn: không thiếu, thừa, thay hoặc đảo từ. Các nốt đo được phải đạt QA và MIDI phải trùng score.
+- Không có mô hình nhận dạng hoặc có lỗi thì chặn. Không dùng force để vượt cổng này.
+- Thư mục đích phải mới. Không đạt: chỉ xuất `clear_lyrics_report.json`; không có bản final. Đạt: audio nằm trong `review_audio/`, trạng thái READY_FOR_HUMAN_REVIEW.
+- Người duyệt phải nghe toàn bài, kiểm tra phát âm từng âm tiết, âm cuối, trọng âm, độ tự nhiên, và so với sheet trước khi đăng. ASR đúng toàn bộ chữ không chứng minh phát âm hoàn hảo. Chỉ số 100% là tiêu chuẩn mục tiêu, chưa phải cam kết chất lượng thực tế.
+- Phiên bản hiện dùng Piper/WORLD; không tự động thay bằng DiffSinger/OpenUtau. Chưa chạy lại bài mẫu bằng preset này; kết quả cũ ở README không phải kết quả của chế độ mới. Chưa hỗ trợ OMR ảnh/PDF tự động; cần chuyển sheet sang MusicXML đã duyệt.
+- Với trẻ em, không dùng giọng bị méo hoặc phụ âm mờ dù ASR nhận dạng đúng. Xem xét voicebank có giấy phép thương mại nếu giọng tổng hợp hiện tại không đạt.
+
+## Chạy nhanh (chế độ cũ, không dùng để duyệt nhạc thiếu nhi)
 
 ```sh
 pip install -r requirements.txt      # cần ffmpeg có libmp3lame
