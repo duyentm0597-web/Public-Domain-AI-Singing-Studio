@@ -1,0 +1,87 @@
+{
+  "ppq": 480,
+  "end_tick": 2880,
+  "notes": [
+    {
+      "tick": 960,
+      "duration": 480,
+      "midi": 67,
+      "lyric": "We",
+      "syllabic": null,
+      "measure": "1"
+    },
+    {
+      "tick": 1440,
+      "duration": 480,
+      "midi": 72,
+      "lyric": "wish",
+      "syllabic": null,
+      "measure": "2"
+    },
+    {
+      "tick": 1920,
+      "duration": 240,
+      "midi": 72,
+      "lyric": "you",
+      "syllabic": null,
+      "measure": "2"
+    },
+    {
+      "tick": 2160,
+      "duration": 240,
+      "midi": 74,
+      "lyric": "a",
+      "syllabic": null,
+      "measure": "2"
+    },
+    {
+      "tick": 2400,
+      "duration": 240,
+      "midi": 72,
+      "lyric": "Mer",
+      "syllabic": "begin",
+      "measure": "2"
+    },
+    {
+      "tick": 2640,
+      "duration": 240,
+      "midi": 71,
+      "lyric": "ry",
+      "syllabic": "end",
+      "measure": "2"
+    }
+  ],
+  "tempo": [
+    {
+      "tick": 0,
+      "bpm": 120.0
+    }
+  ],
+  "meter": [
+    {
+      "tick": 0,
+      "beats": 3,
+      "beat_type": 4
+    }
+  ],
+  "harmony": [
+    {
+      "tick": 960,
+      "symbol_xml": "<harmony><root><root-step>C</root-step></root><kind>major</kind></harmony>"
+    }
+  ],
+  "slurs": [
+    {
+      "tick": 1920,
+      "type": "start",
+      "number": "1"
+    },
+    {
+      "tick": 2160,
+      "type": "stop",
+      "number": "1"
+    }
+  ],
+  "verse": "1",
+  "lock_sha256": "76f61d1a167b482b2b4ce184ac1f5d6f388e20f403865c640314ba9e1b476e0f"
+}
