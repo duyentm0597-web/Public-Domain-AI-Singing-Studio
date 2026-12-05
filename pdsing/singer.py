@@ -434,7 +434,8 @@ def build_syllables(perf: dict, score: dict, singer_for) -> list[tuple[list[Syl]
 
 
 def render_voice(perf: dict, score: dict, voice_for_section, cache: Path, sr_out: int = 44100,
-                 jitter_ms: float = 0.0, detune_cents: float = 0.0, seed: int = 7):
+                 jitter_ms: float = 0.0, detune_cents: float = 0.0, seed: int = 7,
+                 consonant_boost: float = 1.0):
     """Render the whole vocal line.  voice_for_section(i) -> voice id."""
     import librosa
     singers = {}
@@ -443,6 +444,7 @@ def render_voice(perf: dict, score: dict, voice_for_section, cache: Path, sr_out
         vid = voice_for_section(sec)
         if vid not in singers:
             singers[vid] = Singer(vid, cache, seed)
+            singers[vid].consonant_gain *= consonant_boost
         return singers[vid]
 
     phrases = build_syllables(perf, score, singer_for)
