@@ -1,64 +1,117 @@
-# Public-Domain-AI-Singing-Studio
+# Public-Domain AI Singing Studio
 
-MVP 0.1 — Score-first, không dùng text-to-music để tái sáng tác bài có sẵn. Dự án dành cho sản xuất nhạc thiếu nhi Bob & Ana và các bài hát được phép khai thác thương mại.
+Phiên bản 0.2 (2026-12-05). Hệ thống **hát đúng từng nốt trên sheet** cho nhạc thiếu nhi Bob & Ana:
+đọc sheet (MusicXML/ABC/MXL), hát bằng giọng tổng hợp có giấy phép thương mại, tự tạo nhạc đệm từ
+hợp âm trên sheet, **tự đo lại cao độ và nhịp so với sheet trước khi xuất**, rồi xuất WAV, MP3, MIDI,
+lời có thời gian và hồ sơ bản quyền.
 
-## Chạy thử (Python 3.10+, không cần pip)
+Không dùng text-to-music để "hát lại" bài có sẵn: mô hình kiểu đó tự sáng tác lại giai điệu.
+Ở đây cao độ và trường độ của từng nốt được ép theo sheet, sau đó được đo lại.
+
+## Chạy nhanh
 
 ```sh
+pip install -r requirements.txt      # cần ffmpeg có libmp3lame
 python -m unittest discover -s tests -v
+python studio.py voices
+python studio.py render songs/we-wish-you-a-merry-christmas          # -> output/we-wish-you-a-merry-christmas/
+```
+
+Lần chạy đầu tự tải mô hình giọng (~63 MB mỗi giọng) từ huggingface.co/rhasspy/piper-voices vào `cache/voices/`.
+Không cần GPU: bài We Wish You (1:29, 2 giọng, 252 nốt) mất khoảng 2 phút trên CPU 4 nhân.
+
+## Kết quả đã chạy thật (2026-12-05, CPU 4 nhân, không GPU)
+
+| Bài | Nốt hát | Lệch cao độ (trung vị / lớn nhất) | Vào nốt lệch (trung vị) | MIDI = sheet | Máy nghe rõ lời (Whisper small) | QA |
+|---|---|---|---|---|---|---|
+| We Wish You a Merry Christmas (bé gái + bé trai, 3 lời + điệp khúc) | 252 | 0 / 10 cent | 12-15 ms | đúng 100 % | 0.59 (gái), 0.75 (trai) | ĐẠT |
+| Twinkle Twinkle, lời tiếng Anh (bé gái, song ca) | 126 | 0 / 0 cent | 8-9 ms | đúng 100 % | 0.61-0.84 | ĐẠT |
+| Twinkle Twinkle, lời tiếng Việt (bé gái) | 42 | 0 / 0 cent | 5 ms | đúng 100 % | ~0.25 (bỏ qua dấu) | **CHẶN** |
+
+Nói thẳng những gì chưa tốt:
+- Giọng là giọng nói tổng hợp được kéo dài và ép cao độ (speech-to-singing). Đúng nốt tuyệt đối nhưng
+  nghe vẫn "máy" hơn ca sĩ thật hay mô hình hát như ACE-Step; độ rõ lời tiếng Anh 0.6-0.85.
+- Tiếng Việt: hệ thống chạy đủ (phiên âm, giọng VAIS-1000, cao độ đúng 100 %), nhưng lời hát còn khó nghe
+  (máy nghe được khoảng 25 % chữ). QA tự chặn xuất file; chỉ dùng `--force` để nghe thử.
+- Chỉ số Whisper dao động giữa các lần đo vì Whisper không được huấn luyện cho giọng hát; xem nó là chỉ báo.
+
+## Quy trình
+
+```
+sheet (MusicXML/ABC) ──> khóa score (SHA-256) ──> trải form (lời 1, điệp khúc, lời 2...) ──> âm tiết + phiên âm
+      │                                                                                       │
+      └── crosscheck với bản PD/CC0 khác (PDMX)                         giọng Piper (giấy phép thương mại)
+                                                                                              │
+          nhạc đệm từ hợp âm trên sheet  <──  QA: pYIN từng nốt, vào nốt, Whisper  <──  WORLD: ép cao độ + trường độ
+                     │
+                     └──> final.wav / final.mp3 (-14 LUFS), vocal.wav, instrumental.wav, song.mid (có lời),
+                          lyrics.lrc, lyrics_timing.json, qa_report.json, license.json, locked_score.json
+```
+
+1. **Đọc sheet** (`pdsing/score.py`, music21): mọi nốt, dấu nối (gộp thành 1 nốt hát), nhiều lời (verse 1-2-3),
+   hợp âm in trên sheet, staccato, nhịp, tempo. Thiếu tempo thì bắt buộc khai báo `--bpm`/`song.json` kèm lý do.
+   Từ chối nốt hoa mỹ (grace note) và hợp âm trong bè giai điệu thay vì đoán.
+2. **Form** (`song.json`): mỗi đoạn chép nguyên các ô nhịp, chỉ đổi dòng lời. Melisma (một chữ kéo qua 2 nốt) giữ nguyên.
+3. **Hát** (`pdsing/singer.py`): mỗi âm tiết được giọng Piper nói tự nhiên, cắt thành phụ âm đầu | nguyên âm | phụ âm cuối;
+   phụ âm đầu đặt ngay trước phách, nguyên âm giữ đúng trường độ nốt, phụ âm cuối đóng nốt, staccato nhả ở 60 %.
+   WORLD vocoder thay toàn bộ cao độ bằng tần số chuẩn của nốt (A4 = 440 Hz). Không vibrato, không luyến láy;
+   chỉ có đoạn nối 20 ms giữa hai nốt liền (QA bỏ qua đoạn này). Tiếng Việt: hát nguyên câu rồi cắt theo từng chữ.
+4. **QA** (`pdsing/qa.py`): đo pYIN từng nốt (giới hạn ±35 cent), thời điểm nguyên âm vào so với phách (±50 ms),
+   tỉ lệ có tiếng, Whisper đọc lại lời; MIDI xuất ra phải trùng sheet từng nốt. Không đạt thì **không xuất final**.
+5. **Nhạc đệm** (`pdsing/accomp.py`): bass, đàn điện, đàn gảy, chuông glockenspiel đánh đúng giai điệu, lục lạc Giáng Sinh,
+   trống nhẹ; tất cả tổng hợp bằng code, không dùng sample/SoundFont của bên thứ ba. Không có hợp âm trên sheet thì tự hòa âm
+   bằng hợp âm bậc I-ii-IV-V-vi (ghi rõ "auto" trong license.json).
+6. **Xuất** (`pdsing/pipeline.py`): -14 LUFS, đỉnh -1 dBTP; giọng to hơn nhạc 4 dB (chỉnh `vocal_over_music_db`).
+
+## Giọng có trong hệ thống (`voices/registry.json`)
+
+| id | Giọng | Mô hình gốc | Giấy phép dữ liệu |
+|---|---|---|---|
+| child_girl_en | bé gái (tổng hợp) | en_US-ljspeech-medium | Public domain |
+| child_boy_en | bé trai (tổng hợp) | en_US-bryce-medium | Public domain |
+| female_en / female2_en | nữ | ljspeech / kristin | Public domain |
+| male_en / male2_en | nam (hát thấp 1 quãng tám, khai báo rõ) | bryce / john | Public domain |
+| child_girl_vi / female_vi | bé gái / nữ tiếng Việt | vi_VN-vais1000-medium | CC BY 4.0 (phải ghi nguồn) |
+
+Song ca: `"voice": "child_girl_en+child_boy_en"`. Hợp xướng: `"voice": "choir"` (4 giọng, lệch thời gian ±8 ms).
+Đã loại vì không cho thương mại: hfc_female/hfc_male, ryan, vivos (CC BY-NC-SA), lessac (Blizzard), 25hours_single (không rõ giấy phép).
+Giọng trẻ em là giọng **tổng hợp** (dịch formant từ giọng người lớn), không thu hay nhân bản giọng một em bé thật.
+
+## Tìm sheet hợp pháp
+
+- `python studio.py pdmx-fetch` tải bộ **PDMX** (≈250 nghìn sheet MuseScore được người đăng phát hành CC0 hoặc Public Domain Mark,
+  1,6 GB, kiểm tra SHA-256) vào `cache/pdmx/`.
+- `python studio.py pdmx-search "twinkle twinkle"` chỉ trả về bản CC0/PD, đánh dấu REVIEW_REQUIRED.
+- `python studio.py crosscheck <score.musicxml> "<tên bài>"` so giai điệu (không phụ thuộc giọng/tông) với các bản PDMX.
+  We Wish You và Twinkle đều khớp 100 % với 6 bản độc lập.
+- `python studio.py discover "<tên>"` (Wikimedia Commons, bản 0.1) vẫn giữ.
+
+## Thêm một bài mới
+
+1. Tạo `songs/<slug>/score.musicxml` (chép từ sheet bằng MuseScore hoặc script như `tools/transcribe_wwy.py`).
+2. Chạy `crosscheck` để so với bản PD/CC0 khác; sửa đến khi khớp.
+3. Viết `songs/<slug>/song.json`: tempo + lý do, form, giọng từng đoạn, nguồn và tình trạng bản quyền
+   (`composition`, `lyrics`, `score_edition`). Xem hai bài mẫu.
+4. `python studio.py render songs/<slug>`. Đọc `qa_report.json`; nghe `final.mp3` trước khi đăng.
+
+## Bản quyền
+
+- Chỉ dùng giai điệu và lời đã hết bảo hộ (ghi tác giả, năm, bằng chứng trong `song.json`), hoặc lời mới do kênh tự viết.
+- Bản phối do hệ thống tạo từ hợp âm; nhạc cụ tổng hợp bằng code. Mô hình giọng: chỉ những giọng có dữ liệu Public domain/CC0/CC BY
+  (CC BY phải ghi nguồn; `license.json` có sẵn dòng `credits_for_description`).
+- `license.json` là bằng chứng tự động, **không phải tư vấn pháp lý**; mục `human_signoff` để người duyệt ký.
+- Bài public domain vẫn có thể trùng Content ID với bản thu của người khác; giữ lại toàn bộ file dự án để khiếu nại.
+
+## Lệnh cũ (bản 0.1, chỉ cần thư viện chuẩn)
+
+```sh
 python studio.py lock examples/first_phrase.musicxml --bpm 120 --out output
 python studio.py verify output/locked.json output/locked.json
-python studio.py discover "We Wish You a Merry Christmas"
-python studio.py rights-check examples/rights.json
+python studio.py rights-check examples/rights.json     # mẫu rỗng phải báo lỗi
 ```
 
-120 BPM chỉ là thông số thử nghiệm, không phải tempo được ghi trên ảnh. Ví dụ chép tay hai ô nhịp đầu của ảnh người dùng, chưa phải toàn bài. `rights-check` với mẫu rỗng phải báo lỗi. `discover` cần internet; truy vấn API Commons chưa được thử trực tiếp. Kết quả chỉ là ứng viên tìm kiếm, không tự xác nhận bản quyền, không tự tải tệp.
+## Hướng phát triển tiếp
 
-## Chức năng hiện có
-
-- Tìm ứng viên sheet trên Wikimedia Commons và trả về URL, giấy phép do nguồn báo cáo, trạng thái REVIEW_REQUIRED.
-- Đọc MusicXML score-partwise không nén, một bè đơn âm được chọn, lời theo số verse, hợp âm dưới dạng XML, dấu luyến, cao độ MIDI, vị trí, trường độ, dấu lặng qua khoảng cách thời gian, tempo và nhịp.
-- Kiểm tra độ dài ô nhịp, yêu cầu tempo bắt đầu; từ chối cấu trúc chưa hỗ trợ như repeat, tie, bè chồng, grace note, navigation, chuyển giọng nhạc cụ; cần chuẩn hóa và duyệt bằng trình sửa sheet trước.
-- Xuất JSON khóa SHA-256 và MIDI giai điệu đơn âm. MIDI chưa có nhạc đệm/hợp âm/giọng hát, không biểu diễn dấu luyến như audio; dữ liệu khóa lưu dấu luyến. Verify chỉ so sánh dữ liệu score, không so âm thanh.
-- Cổng kiểm tra hồ sơ quyền sử dụng: composition, lyrics, score_edition, arrangement, voice_model, instrument_samples. Mỗi mục cần status APPROVED, license, evidence, reviewer, territories. Đây chỉ là kiểm tra có khai báo, không phải chứng nhận pháp lý hay xác thực nguồn.
-
-## Thiết kế pipeline hoàn chỉnh (chưa tích hợp)
-
-1. Tìm bài hát nổi tiếng bằng truy vấn theo tên, chủ đề, ngôn ngữ; đối chiếu các nguồn mở có giấy phép từng mục. Không thu thập hàng loạt khi nguồn không cho phép. Ưu tiên MusicXML, sau đó MIDI + lyrics có căn chỉnh, cuối cùng PDF/ảnh.
-2. OMR: Audiveris nhận dạng PDF/JPG/PNG → MusicXML. Bật nhận dạng lyrics/chord; kiểm tra bằng mắt với sheet gốc. Có thể cần đảo màu ảnh nền đen, tách hệ khuông và sửa nhầm nốt. Dùng MuseScore để sửa, giải repeat/ending, tie, dấu lặng, pickup. Không tự đoán tempo không có trong sheet; dùng bản tham chiếu hợp pháp hoặc lựa chọn rõ ràng.
-3. Khóa score đã duyệt; lưu nguồn, hash, tempo map, từng nốt và âm tiết, hòa âm và cấu trúc. Không transpose, thêm nốt, swing, đổi tempo hay luyến láy ngoài sheet.
-4. Chuyển MusicXML thành USTX bằng xml2ustx, kiểm tra thủ công alignment của lời, phonemes, melisma, verse, rest; render bằng OpenUtau + DiffSinger voicebank tương thích. Không dùng text-to-music cho melody lock. Tắt pitch deviations/vibrato tự thêm khi backend cho phép, giữ dấu luyến được ghi. Nếu voicebank không phù hợp âm vực hoặc ngôn ngữ, chặn xuất và đổi voicebank, không tự transpose. Với tiếng Việt cần voicebank/phonemizer hỗ trợ thực tế, kiểm tra thanh điệu và phát âm.
-5. Voice registry: giọng nam, nữ, giọng trẻ em tổng hợp được cấp phép, song ca, hợp xướng. Mỗi voice cần id, ngôn ngữ, phonemizer, model, license, URL chứng cứ, phạm vi âm vực, đồng ý sử dụng nếu là giọng thật, quyền thương mại. Không tự tải/clone giọng trẻ em hoặc nghệ sĩ khi chưa có quyền. Choir cần score từng bè đã duyệt hoặc hòa âm mới được phép, không thay đổi bè giai điệu chính.
-6. Nhạc đệm: giữ nguyên bản phối nếu có score đầy đủ đã được cấp phép; hoặc phối mới dựa trên hợp âm sheet, đánh dấu rõ không phải phối gốc. MuseScore/FluidSynth cho MIDI nhạc cụ với SoundFont có giấy phép; trộn vocal + nhạc đệm bằng FFmpeg. Không giả định sheet một bè chứa toàn bộ arrangement.
-7. QA âm thanh: dùng RMVPE hoặc pitch tracker và forced alignment để đo sai nốt, sai timing, lời sai, BPM, trường độ; kiểm tra nốt thừa, luyến ngoài score. Ngưỡng thử nghiệm pitch median ±35 cents, onset ±50 ms, BPM ±0.5%, sau đó nghe duyệt. Không gọi chính xác 100% chỉ vì hash MIDI trùng. Chặn nếu sai hoặc nguồn chưa duyệt; không tự đăng tải.
-8. Xuất vocal.wav, instrumental.wav, final.wav, final.mp3, MIDI, USTX, MusicXML, lyrics timing, QA và provenance manifest; lưu toàn bộ bằng chứng quyền thương mại để sử dụng YouTube/Facebook/TikTok.
-
-## Nguồn và engine tham chiếu
-
-- https://commons.wikimedia.org/ — tìm ứng viên file mở, duyệt quyền riêng từng file.
-- https://www.mutopiaproject.org/ — PDF/MIDI/LilyPond; xem license từng edition.
-- https://imslp.org/wiki/public_domain — kiểm tra theo lãnh thổ, không mặc định mọi file dùng được.
-- https://github.com/Audiveris/audiveris — OMR.
-- https://github.com/kryspetrie/xml2ustx — bridge MusicXML/USTX.
-- https://github.com/openutau/OpenUtau — chỉnh sửa và tổng hợp giọng hát.
-- https://github.com/openvpi/DiffSinger — singing synthesis.
-- https://github.com/musescore/MuseScore — editor.
-- https://github.com/FluidSynth/fluidsynth — nhạc đệm MIDI.
-- https://github.com/yxlllc/RMVPE — kiểm tra cao độ.
-- https://github.com/FFmpeg/FFmpeg — mix/export.
-
-Mỗi repo/voicebank/SoundFont cần kiểm tra điều khoản riêng. Không phân phối model, sample, sheet thương mại hoặc bản thu của bên thứ ba trong MVP này. Bài hát truyền thống có thể hết quyền phần giai điệu nhưng lời, bản phối, edition hoặc recording mới vẫn có quyền. Không đảm bảo tránh mọi claim tự động của nền tảng.
-
-## Đưa lên GitHub
-
-Tạo repo trống (private đề xuất) tên Public-Domain-AI-Singing-Studio ở https://github.com/new, giải nén rồi chạy:
-
-```sh
-git init -b main
-git add .
-git commit -m "Initial score-first prototype"
-git remote add origin https://github.com/YOUR_ACCOUNT/Public-Domain-AI-Singing-Studio.git
-git push -u origin main
-```
-
-Chưa tích hợp OMR, render vocal, nhạc đệm, download tự động và QA âm thanh trong bản 0.1. Kiểm thử hiện có chỉ là unit test dữ liệu score.
+- Giọng hát tự nhiên hơn: DiffSinger/OpenUtau voicebank có giấy phép thương mại, giữ nguyên lớp QA hiện tại.
+- Tiếng Việt rõ lời hơn: voicebank hát tiếng Việt, hoặc thu giọng người thật có hợp đồng.
+- Đọc sheet ảnh/PDF tự động (Audiveris OMR) thay cho chép tay.

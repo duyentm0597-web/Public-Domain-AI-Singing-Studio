@@ -1,4 +1,8 @@
-"""Score-first prototype. No neural renderer bundled. Python 3.10+."""
+"""Public-Domain AI Singing Studio CLI.
+
+v0.1 commands (lock/verify/discover/rights-check) need only the standard library.
+v0.2 commands (render/pdmx-*/crosscheck/voices) need requirements.txt.
+"""
 import argparse, json, hashlib, struct, urllib.request, urllib.parse
 from pathlib import Path
 from fractions import Fraction as F
@@ -115,17 +119,52 @@ def rights_check(manifest):
     return True  # administrative gate, not a legal determination
 
 def main():
-    p=argparse.ArgumentParser(); sub=p.add_subparsers(dest='cmd',required=True)
-    s=sub.add_parser('lock'); s.add_argument('score'); s.add_argument('--bpm',type=float); s.add_argument('--part'); s.add_argument('--verse',default='1'); s.add_argument('--out',default='output')
-    s=sub.add_parser('discover'); s.add_argument('title')
+    p=argparse.ArgumentParser(description='Public-Domain AI Singing Studio')
+    sub=p.add_subparsers(dest='cmd',required=True)
+    s=sub.add_parser('lock', help='strict MusicXML reader (v0.1): locked.json + melody.mid'); s.add_argument('score'); s.add_argument('--bpm',type=float); s.add_argument('--part'); s.add_argument('--verse',default='1'); s.add_argument('--out',default='output')
+    s=sub.add_parser('discover', help='Wikimedia Commons candidates (needs internet)'); s.add_argument('title')
     s=sub.add_parser('verify'); s.add_argument('locked'); s.add_argument('candidate')
     s=sub.add_parser('rights-check'); s.add_argument('manifest')
+    s=sub.add_parser('render', help='sing a song folder (songs/<slug>) -> WAV/MP3/MIDI/QA/licence')
+    s.add_argument('song'); s.add_argument('--out', default=None); s.add_argument('--cache', default='cache/voices')
+    s.add_argument('--no-lyrics-check', action='store_true'); s.add_argument('--force', action='store_true', help='export even if QA fails (marked FAILED)')
+    s.add_argument('--whisper', default='small'); s.add_argument('--sections', default=None, help='e.g. 0,1 to render only some form sections')
+    s=sub.add_parser('pdmx-fetch', help='download + unpack the PDMX public-domain score dataset'); s.add_argument('--cache', default='cache/pdmx')
+    s=sub.add_parser('pdmx-search', help='search PDMX (CC0 / Public Domain Mark only)'); s.add_argument('query'); s.add_argument('--root', default='cache/pdmx/PDMX'); s.add_argument('--limit', type=int, default=20)
+    s=sub.add_parser('crosscheck', help='compare a transcription with PDMX editions of the same song'); s.add_argument('score'); s.add_argument('query'); s.add_argument('--root', default='cache/pdmx/PDMX'); s.add_argument('--measures', default=None)
+    s=sub.add_parser('voices', help='list licensed voices')
     a=p.parse_args()
     if a.cmd=='discover': print(json.dumps(discover(a.title),ensure_ascii=False,indent=2)); return
     if a.cmd=='rights-check': rights_check(json.loads(Path(a.manifest).read_text(encoding='utf8'))); print('Recorded approvals present; not a legal guarantee'); return
     if a.cmd=='verify':
         l,r=[json.loads(Path(x).read_text(encoding='utf8')) for x in (a.locked,a.candidate)]
         require(l.get('lock_sha256')==digest(l),'Reference hash invalid'); require(digest(l)==digest(r),'Score differs'); print('Score data match (not rendered audio)'); return
+    if a.cmd=='render':
+        from pdsing.pipeline import run
+        song=Path(a.song); out=Path(a.out or Path('output')/song.name)
+        secs=[int(x) for x in a.sections.split(',')] if a.sections else None
+        rep=run(song,out,Path(a.cache),lyrics_check=not a.no_lyrics_check,force=a.force,whisper_model=a.whisper,only_sections=secs)
+        print(json.dumps(rep['verdict'],indent=1)); return
+    if a.cmd=='pdmx-fetch':
+        from pdsing import pdmx; print(pdmx.fetch(Path(a.cache))); return
+    if a.cmd=='pdmx-search':
+        from pdsing import pdmx; print(json.dumps(pdmx.search(Path(a.root),a.query,a.limit),ensure_ascii=False,indent=1)); return
+    if a.cmd=='crosscheck':
+        from pdsing import pdmx; from pdsing.score import load_score
+        sc=load_score(a.score,bpm=120); notes=sc['notes']
+        if a.measures:
+            lo,hi=map(int,a.measures.split('-')); notes=[n for n in notes if lo<=n['measure']<=hi]
+        res=[]
+        for h in pdmx.search(Path(a.root),a.query,200):
+            try: c=pdmx.melody(Path(a.root),h['path'])
+            except Exception: continue
+            res.append({**pdmx.crosscheck(notes,c),'title':h['title'],'license':h['license'],'path':h['path']})
+        res.sort(key=lambda r:(-r['pitch_interval_match'],-r['pitch_rhythm_match']))
+        print(json.dumps(res[:10],ensure_ascii=False,indent=1)); return
+    if a.cmd=='voices':
+        from pdsing.voices import registry
+        for k,v in registry()['voices'].items(): print(f"{k:15s} {v['lang']} {v['kind']:24s} {v['dataset_license']:15s} {v['model']}")
+        return
     data=read_score(a.score,a.bpm,a.part,a.verse); out=Path(a.out); out.mkdir(parents=True,exist_ok=True)
     (out/'locked.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf8'); (out/'melody.mid').write_bytes(midi_bytes(data)); print(out/'locked.json')
 

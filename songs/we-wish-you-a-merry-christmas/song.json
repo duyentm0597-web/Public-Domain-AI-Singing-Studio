@@ -1,0 +1,139 @@
+{
+ "title": "We Wish You a Merry Christmas",
+ "slug": "we-wish-you-a-merry-christmas",
+ "score": "score.musicxml",
+ "score_transcription": "tools/transcribe_wwy.py (bar-by-bar from Duyen's lead sheet image, 2026-12-05)",
+ "tempo": {
+  "bpm": 123,
+  "reason": "No tempo printed on the sheet. 123 BPM (quarter) chosen to match the feel Duyen picked for Video 25 (2026-12-05). Changing tempo changes no note."
+ },
+ "key_note": "Sung in C major exactly as written (no transposition).",
+ "lead_in_bars": 0,
+ "default_voice": "child_girl_en",
+ "style": "christmas",
+ "glock_melody": true,
+ "outro_bars": 1,
+ "form": [
+  {
+   "measures": "15-18",
+   "verse": 1,
+   "label": "intro (instrumental: last 4 bars)",
+   "instrumental": true
+  },
+  {
+   "measures": "1-9",
+   "verse": 1,
+   "label": "verse 1",
+   "voice": "child_girl_en"
+  },
+  {
+   "measures": "10-18",
+   "verse": 1,
+   "label": "refrain",
+   "voice": "child_girl_en+child_boy_en"
+  },
+  {
+   "measures": "1-9",
+   "verse": 2,
+   "label": "verse 2 (figgy pudding)",
+   "voice": "child_boy_en"
+  },
+  {
+   "measures": "10-18",
+   "verse": 1,
+   "label": "refrain",
+   "voice": "child_girl_en+child_boy_en"
+  },
+  {
+   "measures": "1-9",
+   "verse": 3,
+   "label": "verse 3 (we won't go)",
+   "voice": "child_girl_en+child_boy_en"
+  },
+  {
+   "measures": "10-18",
+   "verse": 1,
+   "label": "refrain",
+   "voice": "child_girl_en+child_boy_en"
+  }
+ ],
+ "form_note": "The sheet prints 3 verse lines over bars 1-9 and the refrain once (bars 10-18) with end-repeats; we sing verse n + refrain for n = 1..3 (the usual performance). Bars and notes are copied verbatim each time.",
+ "qa": {
+  "pitch_cents": 35,
+  "onset_ms": 50,
+  "onset_hard_ms": 100,
+  "onset_fail_share": 0.08,
+  "min_voiced": 0.5,
+  "min_lyric_recall": 0.5
+ },
+ "rights": {
+  "composition": {
+   "status": "APPROVED",
+   "license": "Public domain (traditional English carol, West Country, 16th-19th c.)",
+   "evidence": [
+    "Traditional folk carol; earliest printed versions 19th c.; composer 'Traditional' in every edition checked",
+    "PDMX cross-check: 6 independent CC0/Public-Domain-Mark editions match the transcribed melody 100% (intervals)"
+   ],
+   "reviewer": "pdsing automated check + Duyen's sheet",
+   "territories": [
+    "worldwide"
+   ]
+  },
+  "lyrics": {
+   "status": "APPROVED",
+   "license": "Public domain (traditional English text: verses 'We wish you', 'figgy pudding', 'We won't go until we get some', refrain 'Good tidings')",
+   "evidence": [
+    "Traditional text, no known author, in print before 1900"
+   ],
+   "reviewer": "pdsing automated check",
+   "territories": [
+    "worldwide"
+   ],
+   "edits": [
+    "bar 13: sheet typo 'you kin' sung as the traditional 'your kin'"
+   ]
+  },
+  "score_edition": {
+   "status": "APPROVED",
+   "license": "CC0 - new MusicXML transcription made for this project (melody, lyrics and chord symbols of a public-domain song)",
+   "evidence": [
+    "tools/transcribe_wwy.py",
+    "PDMX cross-check results in song.json sources"
+   ],
+   "reviewer": "pdsing automated check",
+   "territories": [
+    "worldwide"
+   ],
+   "editorial": [
+    "bar 9: no chord printed; accompaniment uses C (melody unchanged)"
+   ]
+  }
+ },
+ "sources": [
+  {
+   "role": "melody/lyrics/chords read from",
+   "what": "Lead sheet image sent by Duyen (2026-12-05), 3/4, C major, 18 bars",
+   "license": "used only as a reference for public-domain content; image not redistributed"
+  },
+  {
+   "role": "cross-check",
+   "what": "PDMX ./data/V/h/QmVhfMfhjoMrWasAREjiMmqW77LnvKPTRMmTWjCQNbWeNS.json",
+   "license": "Public Domain Mark",
+   "result": "verse intervals 100%, refrain 100%"
+  },
+  {
+   "role": "cross-check",
+   "what": "PDMX ./data/b/6/Qmb6VEWUWzhjayHxAYSBUTAk3BEyyMeUJxqHFDSD5XM6ip.json",
+   "license": "CC0",
+   "result": "verse 100%, refrain 100%"
+  },
+  {
+   "role": "cross-check",
+   "what": "PDMX ./data/d/B/QmdBfncVj9siBE18aDPx3wgPR4N78EeVrpWLcSAfripYBu.json",
+   "license": "Public Domain Mark",
+   "result": "verse 100%, refrain 100%"
+  }
+ ],
+ "qa_note": "Onset = vowel reaches its sustained loudness. Glides/nasals (y, n, w) start on the beat by design, so their vowels can measure 50-100 ms late; up to 8 % of onsets may exceed 50 ms, none may exceed 100 ms. Pitch: every note must be within 35 cents.",
+ "locked_sha256": "e897af64ffca62764e035003c372a4d582df89d9287372a2f692479f526b4f61"
+}

@@ -1,0 +1,106 @@
+{
+ "title": "Twinkle, Twinkle, Little Star (English + Vietnamese)",
+ "slug": "twinkle-twinkle-bilingual",
+ "score": "score.musicxml",
+ "score_transcription": "tools/make_twinkle.py",
+ "tempo": {
+  "bpm": 100,
+  "reason": "No tempo printed in the PD sources; 100 BPM = gentle sing-along. Changing tempo changes no note."
+ },
+ "default_voice": "child_girl_en",
+ "style": "upbeat",
+ "glock_melody": true,
+ "outro_bars": 1,
+ "lead_in_bars": 0,
+ "form": [
+  {
+   "measures": "11-12",
+   "verse": 1,
+   "label": "intro (last 2 bars, instrumental)",
+   "instrumental": true
+  },
+  {
+   "measures": "1-12",
+   "verse": 1,
+   "label": "English verse (Jane Taylor 1806)",
+   "voice": "child_girl_en",
+   "lang": "en"
+  },
+  {
+   "measures": "1-12",
+   "verse": 2,
+   "label": "Vietnamese verse (original Bob & Ana lyrics)",
+   "voice": "child_girl_vi",
+   "lang": "vi"
+  },
+  {
+   "measures": "1-12",
+   "verse": 1,
+   "label": "English verse, duet",
+   "voice": "child_girl_en+child_boy_en",
+   "lang": "en"
+  }
+ ],
+ "qa": {
+  "pitch_cents": 35,
+  "onset_ms": 50,
+  "onset_hard_ms": 100,
+  "onset_fail_share": 0.08,
+  "min_voiced": 0.5,
+  "min_lyric_recall": 0.5
+ },
+ "rights": {
+  "composition": {
+   "status": "APPROVED",
+   "license": "Public domain: French melody 'Ah! vous dirai-je, maman', first published 1761",
+   "evidence": [
+    "Published 1761 (Paris); also used by Mozart K.265 (1781-82)",
+    "PDMX cross-check: 6 CC0/Public-Domain-Mark editions match 100% (pitch + rhythm)"
+   ],
+   "reviewer": "pdsing automated check",
+   "territories": [
+    "worldwide"
+   ]
+  },
+  "lyrics": {
+   "status": "APPROVED",
+   "license": "English: Jane Taylor 'The Star' (1806), public domain. Vietnamese verse: original lyrics written for Bob & Ana (2026-12-05), owned by the channel.",
+   "evidence": [
+    "Jane Taylor (1783-1824)",
+    "Vietnamese text authored in this project: tools/make_twinkle.py"
+   ],
+   "reviewer": "pdsing automated check",
+   "territories": [
+    "worldwide"
+   ]
+  },
+  "score_edition": {
+   "status": "APPROVED",
+   "license": "CC0 - new MusicXML transcription made for this project",
+   "evidence": [
+    "tools/make_twinkle.py",
+    "studio.py crosscheck output"
+   ],
+   "reviewer": "pdsing automated check",
+   "territories": [
+    "worldwide"
+   ]
+  }
+ },
+ "sources": [
+  {
+   "role": "cross-check",
+   "what": "PDMX ./data/W/g/QmWgERLUsgy2CQWzY1mha3983yzoDvwSw1qgD17HEmE5K5.json",
+   "license": "CC0",
+   "result": "pitch 100%, rhythm 100%"
+  },
+  {
+   "role": "cross-check",
+   "what": "PDMX ./data/d/f/QmdfcKyqHic2CyBkKEdu7KTqY8eRp2VWhp1o2TnV9cKzeP.json",
+   "license": "Public Domain Mark",
+   "result": "pitch 100%, rhythm 100%"
+  }
+ ],
+ "qa_note": "Vietnamese sung lines currently score ~0.25 Whisper recall (tones ignored), below the 0.5 limit, so a normal render is BLOCKED by QA. Use --force only for demos.",
+ "locked_sha256": "594bf18bed00c31311d401fbfc8fd0c4081f81c6bf8528cc93241d3a8f7f27bd"
+}

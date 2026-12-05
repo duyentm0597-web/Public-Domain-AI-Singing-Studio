@@ -1,0 +1,167 @@
+{
+ "_note": "Only voices whose dataset licence allows commercial use. Checked 2026-12-05 against each MODEL_CARD on huggingface.co/rhasspy/piper-voices (repo licence MIT). Re-check before publishing; CC BY voices need the credit line in the video description.",
+ "engine": {
+  "name": "Piper VITS (piper-tts 1.9, GPL-3.0 tool, called as a library; generated audio is not GPL) + WORLD vocoder (pyworld, MIT / WORLD modified-BSD)",
+  "models_repo": "https://huggingface.co/rhasspy/piper-voices",
+  "models_repo_license": "MIT"
+ },
+ "voices": {
+  "child_girl_en": {
+   "model": "en_US-ljspeech-medium",
+   "lang": "en",
+   "kind": "synthetic child (girl)",
+   "formant": 1.17,
+   "octave": 0,
+   "range": [
+    57,
+    81
+   ],
+   "dataset": "LJ Speech",
+   "dataset_license": "Public domain",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD",
+   "credit": null,
+   "commercial_ok": true,
+   "consonant_gain": 1.4
+  },
+  "child_boy_en": {
+   "model": "en_US-bryce-medium",
+   "lang": "en",
+   "kind": "synthetic child (boy)",
+   "formant": 1.25,
+   "consonant_gain": 1.6,
+   "octave": 0,
+   "range": [
+    57,
+    81
+   ],
+   "dataset": "LibriVox (bryce)",
+   "dataset_license": "Public domain",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/bryce/medium/MODEL_CARD",
+   "credit": null,
+   "commercial_ok": true,
+   "note": "Adult male speech model scaled to a child-like formant; sings the written (child) octave. Picked 2026-12-05 over norman/john/joe/kristin/kathleen by Whisper word recall on the WWY refrain (0.69-0.74)."
+  },
+  "female_en": {
+   "model": "en_US-ljspeech-medium",
+   "lang": "en",
+   "kind": "adult female",
+   "formant": 1.0,
+   "octave": 0,
+   "range": [
+    55,
+    79
+   ],
+   "dataset": "LJ Speech",
+   "dataset_license": "Public domain",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD",
+   "credit": null,
+   "commercial_ok": true
+  },
+  "female2_en": {
+   "model": "en_US-kristin-medium",
+   "lang": "en",
+   "kind": "adult female",
+   "formant": 1.0,
+   "octave": 0,
+   "range": [
+    55,
+    81
+   ],
+   "dataset": "LibriVox (kristin)",
+   "dataset_license": "Public domain",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/kristin/medium/MODEL_CARD",
+   "credit": null,
+   "commercial_ok": true
+  },
+  "male_en": {
+   "model": "en_US-bryce-medium",
+   "lang": "en",
+   "kind": "adult male",
+   "formant": 1.0,
+   "octave": -1,
+   "range": [
+    43,
+    67
+   ],
+   "dataset": "LibriVox (bryce)",
+   "dataset_license": "Public domain",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/bryce/medium/MODEL_CARD",
+   "credit": null,
+   "commercial_ok": true,
+   "note": "Sings the written melody one octave lower (standard practice for a male voice reading a treble-clef melody). Declared to QA, which checks the exact pitch an octave down."
+  },
+  "child_girl_vi": {
+   "model": "vi_VN-vais1000-medium",
+   "lang": "vi",
+   "kind": "synthetic child (girl)",
+   "formant": 1.14,
+   "octave": 0,
+   "range": [
+    57,
+    81
+   ],
+   "dataset": "VAIS-1000",
+   "dataset_license": "CC BY 4.0",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD",
+   "credit": "Vietnamese voice: Piper vi_VN-vais1000 model trained on the VAIS-1000 corpus (CC BY 4.0).",
+   "commercial_ok": true
+  },
+  "female_vi": {
+   "model": "vi_VN-vais1000-medium",
+   "lang": "vi",
+   "kind": "adult female",
+   "formant": 1.0,
+   "octave": 0,
+   "range": [
+    55,
+    79
+   ],
+   "dataset": "VAIS-1000",
+   "dataset_license": "CC BY 4.0",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD",
+   "credit": "Vietnamese voice: Piper vi_VN-vais1000 model trained on the VAIS-1000 corpus (CC BY 4.0).",
+   "commercial_ok": true
+  },
+  "female_cc0_en": {
+   "model": "en_US-kathleen-low",
+   "lang": "en",
+   "kind": "adult female (low quality)",
+   "formant": 1.0,
+   "octave": 0,
+   "range": [
+    55,
+    79
+   ],
+   "dataset": "kathleen",
+   "dataset_license": "CC0",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/kathleen/low/MODEL_CARD",
+   "credit": null,
+   "commercial_ok": true,
+   "note": "Tested 2026-12-05: poor intelligibility when sung; kept for choir texture only."
+  },
+  "male2_en": {
+   "model": "en_US-john-medium",
+   "lang": "en",
+   "kind": "adult male",
+   "formant": 1.0,
+   "octave": -1,
+   "range": [
+    43,
+    67
+   ],
+   "dataset": "LibriVox (john)",
+   "dataset_license": "Public domain",
+   "license_evidence": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/john/medium/MODEL_CARD",
+   "credit": null,
+   "commercial_ok": true
+  }
+ },
+ "rejected": {
+  "en_US-hfc_female / hfc_male": "Hi-Fi-CAPTAIN dataset CC BY-NC-SA 4.0 (non-commercial)",
+  "en_US-ryan": "CC BY-NC-SA 4.0 (non-commercial)",
+  "en_US-lessac": "Blizzard 2013 licence, research only",
+  "vi_VN-vivos": "CC BY-NC-SA 4.0 (non-commercial)",
+  "vi_VN-25hours_single": "dataset licence unknown",
+  "ACE-Step / text-to-music": "regenerates the melody; cannot guarantee sheet-exact notes (kept out of the melody path)"
+ }
+}
