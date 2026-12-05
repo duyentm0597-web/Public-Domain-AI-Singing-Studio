@@ -83,9 +83,10 @@ def run(song_dir: Path, out_dir: Path, cache: Path, lyrics_check=True, force=Fal
             raise SystemExit(f'{vid}: song range {lo}-{hi} outside voice range {vinfo["range"]}; '
                              'choose another voice (the melody is never transposed automatically)')
         n_simult = max(len(voice_list(sections[i].get('voice'), sections[i].get('lang', 'en'), default_voice)) for i in secs)
-        jitter = 8.0 if n_simult > 2 else 0.0
+        jitter = 0.0 if song.get('clear_lyrics') else (8.0 if n_simult > 2 else 0.0)
         log(f'render {vid} ({len(sub["notes"])} notes)')
-        y, tl = render_voice(sub, score, lambda s, v=vid: v, cache, SR, jitter_ms=jitter, seed=hash(vid) % 1000)
+        y, tl = render_voice(sub, score, lambda s, v=vid: v, cache, SR, jitter_ms=jitter, seed=hash(vid) % 1000,
+                             consonant_boost=1.2 if song.get('clear_lyrics') else 1.0)
         stems[vid] = y; timelines[vid] = tl
         log(f'QA {vid}')
         q = check_notes(y, SR, tl, pitch_tol=song.get('qa', {}).get('pitch_cents', 35.0))
@@ -105,7 +106,7 @@ def run(song_dir: Path, out_dir: Path, cache: Path, lyrics_check=True, force=Fal
         y = y[:n] / (np.sqrt(np.mean(y[y != 0] ** 2)) + 1e-9) * 0.12 / np.sqrt(len(stems))
         l = np.cos((pan + 1) * np.pi / 4); r = np.sin((pan + 1) * np.pi / 4)
         vox[0, :len(y)] += l * y * 1.41; vox[1, :len(y)] += r * y * 1.41
-    vox = reverb(vox, mix=0.14)
+    vox = reverb(vox, mix=0.02 if song.get('clear_lyrics') else 0.14)
     # balance: sung vocal sits `vocal_over_music_db` above the accompaniment (kids songs: lyrics first)
     act = np.abs(vox).sum(0) > 1e-4
     v_rms = np.sqrt(np.mean(vox[:, act] ** 2)) if act.any() else 1.0
