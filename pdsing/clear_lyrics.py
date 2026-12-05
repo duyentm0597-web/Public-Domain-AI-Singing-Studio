@@ -62,6 +62,7 @@ def run(song_dir, out, cache, model="medium"):
             root = Path(work)
             src, stage = root / "song", root / "render"
             shutil.copytree(song_dir, src)
+            song["clear_lyrics"] = True
             song["vocal_over_music_db"] = max(8, song.get("vocal_over_music_db", 8))
             (src / "song.json").write_text(json.dumps(song, ensure_ascii=False), encoding="utf8")
             captured = []
